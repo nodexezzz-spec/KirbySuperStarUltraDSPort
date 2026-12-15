@@ -15,12 +15,12 @@ public final class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        setContentView(new PortScreen());
+        setContentView(new PortScreen(this));
     }
 
     private static final class PortScreen extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        PortScreen() { super(null); }
+        PortScreen(android.content.Context context) { super(context); }
 
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
