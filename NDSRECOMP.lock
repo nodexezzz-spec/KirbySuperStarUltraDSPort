@@ -3,7 +3,9 @@ repository=https://github.com/RetroPortingToolKit/ndsrecomp
 tag=v0.6.12
 commit=b6873bbc83f65ce3159927405375f7e0b82d0d52
 purpose=Linux-host compiler build and upstream tests; runner runtime integration in progress
-runner_runtime=present in upstream tag; Android target not yet integrated
+runner_runtime=present in upstream tag; host title-bank link path prepared
 runner_frontend=headless NDS_SDL_BACKEND=NONE option; Android presentation bridge missing
 android_runner=not-integrated
-kirby_title_banks=not-generated
+kirby_title_banks=emitted locally per PORT_ROADMAP.md; source files intentionally not committed
+kirby_title_link=tools/link_kirby_title_banks.sh; requires local bank directory and recomp-ui checkout
+kirby_rom_sha1=ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34
