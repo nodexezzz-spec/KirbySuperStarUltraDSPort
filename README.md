@@ -15,7 +15,8 @@ Overlay progress:
 - 155 overlays had aligned-word pointer candidates in the main ARM9 image and passed the compiler's audit command.
 - Overlay 7 had no direct main-image pointer, but 80 candidate references were found in other overlays; its audit found 191 candidate functions and 20,623 instructions with no undefined encodings reported.
 - Overlay 145 is a 32-byte all-zero block. It is catalogued as data, not treated as executable code.
-- C banks were emitted locally for 156 overlays. These are candidate banks, not verified complete functions: 72 of the 155 main-image-seeded audits reported undefined instruction encodings, and raw pointer-shaped data can produce false-positive entry candidates.
+- C banks were emitted locally for 156 overlays.
+- A second review checked the 72 audit logs that reported “UNDEFINED encodings”. It found 5,014 aligned raw-byte occurrences of those values, but **zero occurrences at an emitted instruction PC in the matching ARM/Thumb mode**. The report is a histogram of byte values, not a list of unsupported instruction addresses. Some apparent branch references were also traced to wrong-mode disassembly of ARM words as Thumb, or to filler bytes. These 72 reports are therefore not currently evidence of 72 broken code overlays. They remain a code/data-classification item, not confirmed missing instructions.
 
 **This does not yet mean Kirby runs on Android.** The generated main-code and overlay banks are local only and are not committed. The current Android APK remains a development shell: it does not contain Kirby, the generated banks, a DS runtime, or the original game menu.
 
@@ -44,9 +45,17 @@ python3 tools/audit_kirby_overlays.py \
   --overlays "./kirby-local-build/overlays" \
   --main-arm9 "./kirby-local-build/kirby_arm9.bin" \
   --out "./kirby-local-build/overlay-audit"
+
+python3 tools/review_overlay_undefined.py \
+  --overlays "./kirby-local-build/overlays" \
+  --audit-dir "./kirby-local-build/overlay-audit" \
+  --generated "./kirby-local-build/overlay-generated" \
+  --out "./kirby-local-build/undefined-review.json"
 ```
 
-The audit script records pointer-shaped candidates from the main ARM9 image, and only searches other overlays when the main image has no candidate for a target overlay. Candidate references are not proof of function boundaries. The script keeps all ROM-derived configs, logs and reports in the chosen local output directory.
+The audit script records pointer-shaped candidates from the main ARM9 image, and only searches other overlays when the main image has no candidate for a target overlay. Candidate references are not proof of function boundaries. The review script checks whether histogram byte values occur at instruction PCs actually emitted by the compiler, in the same mode. A zero match is evidence against treating a histogram value as a decoded instruction, but it does not prove that every unmatched byte is data.
+
+The scripts keep all ROM-derived configs, logs and reports in the chosen local output directory.
 
 Do not commit the ROM, extracted binaries, generated C banks, firmware, or BIOS dumps. The `.gitignore` protects common local inputs and outputs.
 
@@ -62,7 +71,7 @@ The upstream project is experimental/pre-alpha and has no turnkey clean-clone ga
 
 ## What remains before a playable Android port
 
-Nintendo DS has two CPUs, shared memory, hardware registers, DMA, timers, graphics engines, audio, touch and cartridge services. This title also has a large ARM9 overlay table. A working port still needs validated code/data boundaries, remaining instruction and indirect-target analysis, title-specific runtime configuration, firmware/runtime bring-up, and an Android-compatible presentation/input/audio backend.
+Nintendo DS has two CPUs, shared memory, hardware registers, DMA, timers, graphics engines, audio, touch and cartridge services. This title also has a large ARM9 overlay table. A working port still needs validated code/data boundaries, remaining indirect-target analysis, title-specific runtime configuration, firmware/runtime bring-up, and an Android-compatible presentation/input/audio backend.
 
 See [PORT_ROADMAP.md](PORT_ROADMAP.md) for the remaining work.
 
@@ -72,6 +81,7 @@ See [PORT_ROADMAP.md](PORT_ROADMAP.md) for the remaining work.
 - `tools/prepare_kirby_recomp.py`: local ARM9/ARM7 extraction and ndsrecomp bank-generation driver for the exact tested ROM revision.
 - `tools/extract_nds_overlays.py`: local extraction and hash validation for ARM9 overlays.
 - `tools/audit_kirby_overlays.py`: local pointer-candidate scan and ndsrecomp overlay audit.
+- `tools/review_overlay_undefined.py`: cross-checks audit histogram values against emitted instruction PCs and ARM/Thumb mode.
 - `app/src/main/cpp/`: current Android JNI/CMake foundation.
 
 Run the Python tests with:
