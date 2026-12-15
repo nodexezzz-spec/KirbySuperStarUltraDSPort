@@ -15,7 +15,7 @@ class NdsInspectorTests(unittest.TestCase):
         data[0:12] = b"TEST GAME\0\0\0"
         data[0x0C:0x10] = b"ABCD"
         data[0x10:0x12] = b"01"
-        struct.pack_into("<II", data, 0x20, 0x200, 0x200, 0x02000000)
+        struct.pack_into("<III", data, 0x20, 0x200, 0x200, 0x02000000)
         struct.pack_into("<I", data, 0x2C, 0x100)
         struct.pack_into("<II", data, 0x30, 0x400, 0x400)
         struct.pack_into("<I", data, 0x3C, 0x100 if not invalid else 0x50000)
