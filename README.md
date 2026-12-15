@@ -1,25 +1,37 @@
-# Kirby Super Star Ultra DS — Android player
+# Kirby Super Star Ultra DS — Native Android port
 
-This project builds an Android Nintendo DS player based on the open-source melonDS Android project (GPL-3.0). The first milestone is deliberately small: get the user's Kirby Super Star Ultra DS ROM to boot and reach its title/menu screen.
+This repository is a **native-port development project**, not a Nintendo DS emulator.
+The current milestone creates an Android app that loads a C++ library through JNI
+and includes a read-only NDS header inspector for development.
 
-## Build
+**Important:** this is not yet Kirby Super Star Ultra, and it does not reach the
+original game's menu. The ROM contains compiled DS code, not the original source
+project. A native port requires a substantial independent implementation of the
+game engine, rendering, input, audio, data formats, and game logic.
 
-GitHub Actions builds a debug APK:
-1. Open the Actions tab.
-2. Select Build Kirby DS Android player.
-3. Open the latest successful run.
-4. Download the artifact Kirby-Super-Star-Ultra-Android-APK.
+## Build APK
 
-## Load the game
+GitHub Actions runs the Android Gradle + NDK/CMake build on pushes to `main`.
+Open the Actions tab, select **Build native Kirby Android foundation**, then
+download the artifact **Kirby-Native-Android-foundation** from a successful run.
 
-The APK does not include Nintendo's copyrighted game ROM or proprietary BIOS/firmware files. Transfer your own game file to your Android device, install the APK, open the player, and select the .nds file from the ROM picker. If the emulator requests DS BIOS/firmware, provide dumps from hardware you own.
+## Development tools
 
-## Scope of this first milestone
+- `tools/nds_inspect.py`: read-only ROM header and ARM section-range inspector.
+- `app/src/main/cpp/`: native C++ library and CMake project.
+- `PORT_ROADMAP.md`: components and milestones still required.
 
-- Use the original game data from the user's own ROM.
-- Prioritize booting the game and reaching its title/menu screen.
-- No extra features or a native reimplementation in this first test.
+Run local tool tests with:
 
-## Upstream project and license
+```bash
+python3 -m unittest discover -s tools -p 'test_*.py'
+```
 
-The emulator source is fetched during CI from https://github.com/rafaelvcaetano/melonDS-android and its recursive submodules. melonDS Android is licensed under GPL-3.0. This repository's workflow builds that upstream app; the small Java screen from the initial scaffold is not the emulator.
+Inspect a ROM without adding it to GitHub:
+
+```bash
+python3 tools/nds_inspect.py "/path/to/your-own-copy.nds" --json
+```
+
+The ROM is not included in this repository or APK. The inspector reports metadata
+only; it does not extract or redistribute game code, graphics, music, or other assets.
