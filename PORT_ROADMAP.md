@@ -3,25 +3,27 @@
 ## Verified local progress
 
 - [x] Android Gradle + NDK project builds a development-shell APK.
-- [x] Read-only NDS header inspector and its unit tests.
+- [x] NDS header inspector and its unit tests.
 - [x] Pin upstream ndsrecomp v0.6.12 by tag and commit.
-- [x] GitHub Actions checks out ndsrecomp with submodules, builds the Linux-host compiler, runs upstream tests, and uploads the compiler artifact.
-- [x] Inspect the exact European ROM revision locally and verify its ROM SHA-1.
-- [x] Extract and identity-check the main ARM9 and ARM7 images.
-- [x] Run ndsrecomp audit and emit the main ARM9/ARM7 C banks locally with live-byte validation.
-- [x] Add a reproducible local preparation script and unit tests; copyrighted inputs and generated banks remain outside Git.
+- [x] CI builds the Linux-host compiler and runs upstream tests.
+- [x] Verify the supplied European ROM revision and extract the main ARM9/ARM7 images.
+- [x] Audit and emit the main ARM9/ARM7 C banks locally.
 - [x] Extract all 157 uncompressed ARM9 overlays locally and verify each by SHA-1.
-- [x] Run exploratory ndsrecomp audit and C-bank emission for all 157 overlays locally; 157/157 commands completed successfully.
-- [ ] Replace the provisional overlay-load-address seeds with verified real function entry points and validate code/data boundaries.
-- [ ] Resolve remaining indirect targets and the undefined instruction encodings in the main images and overlays.
-- [ ] Integrate validated title-specific banks and configuration with the DS runtime.
-- [ ] Build and validate the firmware/BIOS path needed to launch the cartridge.
-- [ ] Port/adapt the runtime presentation, touch input and audio path to Android ARM64.
-- [ ] Verify on a physical Android device that the original Kirby title reaches its own menu.
+- [x] Scan aligned words in the main ARM9 image for candidate pointers into overlays.
+- [x] Audit 155 overlays with candidate pointer seeds: 51,668 candidate functions and 8,251,862 decoded instructions.
+- [x] Emit 155 sharded overlay C banks and sharded main ARM9/ARM7 banks locally.
+- [x] Assemble a local CMake-compatible title-bank directory: 1,193 body shards and 157 dispatch files.
+- [x] Add local extractor, audit and emitter scripts. ROM-derived binaries and C banks remain outside Git.
+- [ ] Verify candidate pointer seeds are actual executable functions; separate code/data and recover missing seeds for overlays 7 and 145.
+- [ ] Resolve remaining indirect targets and undefined instruction encodings.
+- [ ] Compile and link the title banks with the exact dual-CPU runtime ABI.
+- [ ] Integrate overlay load/unload, memory mapping, cartridge and firmware/BIOS startup.
+- [ ] Build an Android ARM64 backend for graphics, touch and audio.
+- [ ] Verify that the original game reaches its own menu on a physical Android device.
 
 ## Exact ROM analysis
 
-The locally supplied European ROM has game code `YKWP` and SHA-1 `ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34`.
+The supplied European ROM has game code `YKWP` and SHA-1 `ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34`.
 
 | Image | Load address | Entry point | Size | Extracted SHA-1 |
 |---|---:|---:|---:|---|
@@ -30,18 +32,20 @@ The locally supplied European ROM has game code `YKWP` and SHA-1 `ee9243bb2fbf8d
 
 The main-image pass found 3,065 ARM9 functions and 1,416 ARM7 functions. It emitted local C banks, but the main images still contain unresolved indirect targets and ARM9 undefined encodings.
 
-The 157 ARM9 overlays total 5,162,656 extracted bytes. An exploratory pass seeded the function finder at each overlay's load address and found 2,219 functions across those banks. All 157 audit and emission commands returned success, producing 314 local C source files (about 37.2 MB). This is **not yet proof of complete or correct overlay coverage**: the load-address seed is provisional, 1,634 indirect call sites remain in the overlay audit, and six overlays report undefined ARM encodings. Real entry points, data ranges, overlay switching and code-copy paths still need validation.
+The 157 ARM9 overlays total 5,162,656 extracted bytes. Their static-initializer ranges are four bytes containing zero, so those fields cannot be treated as function entry points. Instead, a scan of aligned words in the main ARM9 image found candidate pointers into 155 overlays; overlays 7 and 145 had no main-image pointer seed. The 155 seeded overlays audited successfully and produced 51,668 candidate functions across 8,251,862 decoded instructions. 72 of those overlay audits still report undefined encodings, and the total indirect-call count remains high (30,138). Pointer-shaped data may also create false-positive seeds, so these numbers describe discovery/audit output, not proven complete code coverage.
+
+The emitter produced sharded C sources locally. The combined title-bank directory contains 1,193 body shards and 157 dispatch files (155 overlay banks plus the main ARM9 and ARM7 banks). The generated ROM-derived C files are hundreds of megabytes and are intentionally not committed to the public repository.
 
 ## Important distinction
 
-The current ndsrecomp CI job is a **Linux host-toolchain build**. The 155 overlay C banks were emitted locally, but have not yet been compiled or linked with the DS runtime. The runner's current CMake frontend is SDL2/SDL3 host presentation, not an Android-native backend. It does not cross-compile the title runtime for Android, consume a ROM in CI, or create a playable title APK. The current Android APK remains only a shell. Generated C banks depend on ndsrecomp's runtime ABI and are not standalone. Neither artifact should be described as a playable Kirby port.
+The current CI job builds the Linux-host recompiler; it does not build a playable Android title. The upstream runner CMake supports title-bank directories keyed to the exact ROM SHA-1, and the local generated files now follow its bank naming/sharding conventions. However, the title banks have **not yet been compiled or linked** with the dual-CPU runtime. The runner's current frontend is SDL2/SDL3 host presentation, not an already-working Android-native backend. The existing APK is only a development shell, not a playable Kirby port.
 
 ## Next engineering stages
 
-1. **Overlay correctness:** discover and verify actual entry points, function boundaries, data ranges, indirect-call targets and overlay load/unload behavior.
-2. **Runtime bring-up:** integrate all title banks with the dual-CPU runtime, cartridge configuration, memory map, firmware and BIOS path.
-3. **Android backend:** build the runtime and dependencies for Android ARM64; adapt rendering, touch input and audio.
-4. **Device validation:** test startup, graphics, touch, audio, stability and the exact in-game menu on real ARM64 Android hardware.
+1. **Validate the banks:** verify code/data boundaries and candidate entries, recover missing overlay seeds, and resolve undefined encodings and indirect branches.
+2. **Runtime integration:** compile the banks with ndsrecomp's exact runtime ABI, configure the title SHA-1 and overlay dispatch, and bring up memory, cartridge and firmware.
+3. **Android backend:** port/build the runtime and dependencies for Android ARM64, including rendering, touch input and audio.
+4. **Device validation:** test startup and confirm the original Kirby title menu on real Android hardware.
 
 ## Legal and distribution boundary
 
