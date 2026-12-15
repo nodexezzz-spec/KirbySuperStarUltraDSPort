@@ -154,7 +154,7 @@ jobs:
               raise SystemExit("No se encontraron unidades de compilación de nds_runner")
           missing = []
           for e in entries:
-              m = re.search(r"(?:-o |/Fo)(\\S+)", e["command"])
+              m = re.search(r"(?:-o |/Fo)(\S+)", e["command"])
               output = pathlib.Path(m.group(1).strip('"')) if m else None
               if output and not output.is_absolute():
                   output = root / output
@@ -163,7 +163,7 @@ jobs:
           print(f"Unidades runtime: {len(entries)}; objetos compilados: {len(entries)-len(missing)}")
           if missing:
               print("Faltan objetos:")
-              print("\\n".join(missing[:30]))
+              print("\n".join(missing[:30]))
               raise SystemExit(1)
           log = pathlib.Path("build/nds-runner-build.log").read_text(errors="replace")
           if "error:" in log and not re.search(r"undefined reference|multiple definition", log):
