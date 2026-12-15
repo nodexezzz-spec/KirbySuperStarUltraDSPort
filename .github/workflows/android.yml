@@ -86,7 +86,7 @@ jobs:
         run: ctest --test-dir build/ndsrecomp --output-on-failure
 
       - name: Verify compiler executable
-        run: build/ndsrecomp/nds_recompile --help
+        run: build/ndsrecomp/nds_recompile --codegen-identity
 
       - name: Upload host compiler
         uses: actions/upload-artifact@v4
