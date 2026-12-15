@@ -124,7 +124,7 @@ jobs:
         run: |
           mkdir -p third_party/ndsrecomp/generated
           for bank in arm9_bios arm9_bios_dispatch arm7_bios arm7_bios_dispatch freebios_arm9 freebios_arm9_dispatch freebios_arm7 freebios_arm7_dispatch; do
-            printf '/* compile-only placeholder; no BIOS/game code */\\n' > "third_party/ndsrecomp/generated/${bank}.c"
+            printf '%s\\n' '/* compile-only placeholder; no BIOS/game code */' > "third_party/ndsrecomp/generated/${bank}.c"
           done
 
       - name: Configure headless runtime
@@ -207,8 +207,21 @@ jobs:
         run: |
           mkdir -p third_party/ndsrecomp/generated
           for bank in arm9_bios arm9_bios_dispatch arm7_bios arm7_bios_dispatch freebios_arm9 freebios_arm9_dispatch freebios_arm7 freebios_arm7_dispatch; do
-            printf '/* compile-only placeholder; no BIOS/game code */\\n' > "third_party/ndsrecomp/generated/${bank}.c"
+            printf '%s\\n' '/* compile-only placeholder; no BIOS/game code */' > "third_party/ndsrecomp/generated/${bank}.c"
           done
+
+      - name: Disable desktop live-overlay process launcher on Android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("third_party/ndsrecomp/runner/src/live_overlay.cpp")
+          s = p.read_text()
+          old = "#elif defined(__linux__)\\n    const int log = ::open(result.log_path.c_str(),"
+          new = "#elif defined(__linux__) && !defined(__ANDROID__)\\n    const int log = ::open(result.log_path.c_str(),"
+          if old not in s:
+              raise SystemExit("Could not locate Linux live-overlay process launcher")
+          p.write_text(s.replace(old, new, 1))
+          PY
 
       - name: Configure Android ARM64 runtime sources
         run: |
