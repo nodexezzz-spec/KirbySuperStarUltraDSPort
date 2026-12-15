@@ -1,5 +1,19 @@
 # Roadmap — Kirby Super Star Ultra native recompilation
 
+## Android runtime link-in (2026-12-15)
+
+- [x] Add a reproducible preparation script for the pinned ndsrecomp v0.6.12 runner.
+- [x] Convert the upstream desktop `nds_runner` executable target into a static runtime archive for Android builds and exclude its command-line `main.cpp`.
+- [x] Disable the desktop live-overlay child-process launcher when compiling for Android; the runtime itself remains present.
+- [x] Add an Android JNI bridge that calls the upstream `nds_dispatch_bind_thread()` runtime ABI.
+- [x] Wire Gradle/CMake and GitHub Actions to check out the pinned `ndsrecomp` and `recomp-ui` sources and link the runtime archive into `libkirby_engine.so`.
+- [ ] Verify the Android ARM64 shared-library link in GitHub Actions.
+- [ ] Add a runtime initialization API that loads the cartridge, memory map, firmware and title dispatch banks.
+- [ ] Link the locally generated Kirby ARM9/ARM7/overlay banks; these remain outside Git and are not yet available to the CI build.
+- [ ] Implement Android display/audio/input and verify the original Kirby menu on device.
+
+**Scope of this integration:** the JNI library now has a concrete link path to the upstream DS runtime and invokes its dispatch-thread binding function. This is not yet a bootable game: it does not initialize the DS scheduler, load the ROM or register Kirby's generated banks. The build workflow is the next verification gate; do not describe the runtime as successfully linked until that workflow passes.
+
 ## Verified local progress
 
 - [x] Android Gradle + NDK project builds a development-shell APK.
