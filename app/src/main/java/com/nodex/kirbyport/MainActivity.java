@@ -10,6 +10,13 @@ import android.view.Window;
 import android.view.WindowManager;
 
 public final class MainActivity extends Activity {
+    static {
+        System.loadLibrary("kirby_engine");
+    }
+
+    private static native String nativeGetStatus();
+    private static native int nativeGetEngineVersion();
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -18,43 +25,42 @@ public final class MainActivity extends Activity {
         setContentView(new PortScreen(this));
     }
 
-    private static final class PortScreen extends View {
+    private final class PortScreen extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         PortScreen(android.content.Context context) { super(context); }
 
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             float w = getWidth(), h = getHeight();
-            c.drawColor(0xFF111827);
+            c.drawColor(0xFF101522);
 
             p.setColor(0xFF202C43);
-            c.drawRoundRect(w * .07f, h * .08f, w * .93f, h * .82f, 28, 28, p);
+            c.drawRoundRect(w * .06f, h * .08f, w * .94f, h * .88f, 28, 28, p);
 
             p.setColor(0xFFFFFFFF);
             p.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTextSize(Math.max(24, h * .075f));
-            c.drawText("KIRBY SUPER STAR ULTRA", w / 2f, h * .27f, p);
-
-            p.setColor(0xFF9FB2D0);
-            p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            p.setTextSize(Math.max(14, h * .032f));
-            c.drawText("ANDROID PORT • DEVELOPMENT BUILD", w / 2f, h * .36f, p);
+            p.setTextSize(Math.max(24, h * .065f));
+            c.drawText("KIRBY — NATIVE PORT", w / 2f, h * .22f, p);
 
             p.setColor(0xFFFFD166);
-            p.setTextSize(Math.max(16, h * .042f));
-            c.drawText("ENGINE NOT IMPLEMENTED YET", w / 2f, h * .53f, p);
+            p.setTextSize(Math.max(16, h * .035f));
+            c.drawText("Motor C++ conectado · v" + nativeGetEngineVersion(),
+                    w / 2f, h * .32f, p);
 
-            p.setColor(0xFFCBD5E1);
-            p.setTextSize(Math.max(12, h * .026f));
-            c.drawText("This APK verifies the Android project and build pipeline.", w / 2f, h * .62f, p);
-            c.drawText("It does not contain the Nintendo DS game.", w / 2f, h * .68f, p);
-
-            p.setColor(0xFF334155);
-            c.drawRoundRect(w * .37f, h * .88f, w * .63f, h * .95f, 16, 16, p);
-            p.setColor(0xFFFFFFFF);
-            p.setTextSize(Math.max(12, h * .026f));
-            c.drawText("BUILD 0.1.0", w / 2f, h * .925f, p);
+            p.setColor(0xFFE2E8F0);
+            p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            p.setTextSize(Math.max(12, h * .024f));
+            String[] lines = nativeGetStatus().split("\\n");
+            float y = h * .46f;
+            for (String line : lines) {
+                c.drawText(line, w / 2f, y, p);
+                y += h * .055f;
+            }
+            p.setColor(0xFF9FB2D0);
+            p.setTextSize(Math.max(11, h * .021f));
+            c.drawText("Base de desarrollo; el juego y su menu aun no estan implementados.",
+                    w / 2f, h * .82f, p);
         }
     }
 }
