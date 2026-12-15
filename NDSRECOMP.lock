@@ -2,8 +2,8 @@
 repository=https://github.com/RetroPortingToolKit/ndsrecomp
 tag=v0.6.12
 commit=b6873bbc83f65ce3159927405375f7e0b82d0d52
-purpose=Linux-host compiler build and upstream tests; runner runtime integration in progress
-runner_runtime=present in upstream tag; Android target not yet integrated
+purpose=Linux-host compiler plus Android ARM64 JNI runtime link integration
+runner_runtime=nds_runner converted to static archive by tools/prepare_android_runtime.py
 runner_frontend=headless NDS_SDL_BACKEND=NONE option; Android presentation bridge missing
-android_runner=not-integrated
-kirby_title_banks=not-generated
+android_runner=JNI bridge calls nds_dispatch_bind_thread; CI link verification pending
+kirby_title_banks=generated locally; not linked or published
