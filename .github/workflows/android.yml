@@ -52,7 +52,46 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Kirby-Native-Android
+          name: Kirby-Native-Android-foundation
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ndsrecomp-host-toolchain:
+    name: Build ndsrecomp compiler and tests (Linux host)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ python3
+
+      - name: Checkout pinned ndsrecomp source and submodules
+        uses: actions/checkout@v4
+        with:
+          repository: RetroPortingToolKit/ndsrecomp
+          ref: v0.6.12
+          path: third_party/ndsrecomp
+          submodules: recursive
+
+      - name: Configure recompiler
+        run: |
+          cmake -S third_party/ndsrecomp/recompiler -B build/ndsrecomp -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build compiler and test programs
+        run: |
+          cmake --build build/ndsrecomp --parallel 2
+
+      - name: Run ndsrecomp compiler tests
+        run: ctest --test-dir build/ndsrecomp --output-on-failure
+
+      - name: Verify compiler executable
+        run: build/ndsrecomp/nds_recompile --help
+
+      - name: Upload host compiler
+        uses: actions/upload-artifact@v4
+        with:
+          name: ndsrecomp-v0.6.12-linux-host-toolchain
+          path: build/ndsrecomp/nds_recompile
           if-no-files-found: error
           retention-days: 14
