@@ -1,52 +1,60 @@
 # Kirby Super Star Ultra DS — native recompilation experiment
 
-This repository is being developed as a **native recompilation project**, not as a Nintendo DS emulator. It now has two separate build tracks:
+This repository is being developed as a **native recompilation project**, not as a Nintendo DS emulator. It has two build tracks:
 
 1. An Android NDK application foundation.
-2. A pinned Linux-host build of [RetroPortingToolKit/ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp) v0.6.12, including its compiler tests.
+2. A pinned Linux-host build of [RetroPortingToolKit/ndsrecomp](https://github.com/RetroPortingToolKit/ndsrecomp) v0.6.12.
 
 ## Current status — read this first
 
 The GitHub Actions workflow builds the ndsrecomp compiler on Linux and runs its upstream tests. It also builds the existing Android foundation APK.
 
-**This does not yet mean Kirby Super Star Ultra runs on Android.** The upstream recompiler is experimental/pre-alpha and has no turnkey clean-clone game build. Its demonstrated runner uses a desktop SDL presentation path; the current CI job only builds the host-side compiler, not an Android runner or a Kirby title build.
+The supplied European ROM was inspected locally (game code `YKWP`, ROM SHA-1 `ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34`). With the v0.6.12 host compiler, the main ARM9 and ARM7 images passed identity checks and emitted local C banks:
 
-The current Android APK remains a development shell. It does not contain Kirby, generated ARM9/ARM7 game banks, or the original game menu.
+- ARM9: 298,904 bytes, load `0x02000000`, entry `0x02000800`; 3,065 functions discovered.
+- ARM7: 160,048 bytes, load `0x02380000`, entry `0x02380000`; 1,416 functions discovered.
+- The ARM9 overlay table contains 157 entries. These overlay banks have not been fully mapped or integrated.
+- The ARM9 analysis still reports unresolved indirect targets and six undefined instruction encodings (one distinct encoding). The ARM7 analysis also reports unresolved indirect targets.
+
+**This does not yet mean Kirby runs on Android.** The generated main-code banks are local only and are not committed. The current Android APK remains a development shell: it does not contain Kirby, the generated banks, a DS runtime, or the original game menu.
+
+## Reproduce the local main-bank analysis
+
+Keep your legally obtained ROM outside Git. Build or obtain the pinned `nds_recompile` v0.6.12 host executable, then run:
+
+```bash
+python3 tools/prepare_kirby_recomp.py "/path/to/Kirby Super Star Ultra (Europe).nds" \
+  --recompiler "/path/to/nds_recompile" \
+  --out "./kirby-local-build"
+```
+
+This verifies the exact ROM SHA-1, extracts the main ARM9/ARM7 images locally, writes per-image TOML identity configs, and emits validated C banks. For a faster audit without code emission, add `--audit-only`. `--skip-reloc-scan` is only for quick experiments; it skips detection of copied code and is not the full analysis.
+
+Do not commit the ROM, extracted binaries, generated C banks, firmware, or BIOS dumps. The `.gitignore` protects common local inputs and outputs.
 
 ## Pinned toolchain
 
 - Project: https://github.com/RetroPortingToolKit/ndsrecomp
 - Version: `v0.6.12`
 - Tag commit: `b6873bbc83f65ce3159927405375f7e0b82d0d52`
-- Build target in CI: `nds_recompile` and upstream recompiler tests
+- CI target: Linux-host compiler and upstream tests
 - CI artifact: `ndsrecomp-v0.6.12-linux-host-toolchain`
 
-The upstream source and its submodules are checked out by GitHub Actions at the pinned tag. The upstream project and its third-party components retain their own licenses; review its license and attribution files before redistribution.
+The upstream project is experimental/pre-alpha and has no turnkey clean-clone game build. Its runner currently uses a desktop SDL presentation path. A successful host compiler build or emitted C bank is only a toolchain milestone, not proof of game compatibility.
 
-## Why this is not yet an Android APK of Kirby
+## What remains before a playable Android port
 
-Nintendo DS has two CPUs (ARM9 and ARM7), shared memory, hardware registers, DMA, timers, graphics engines, audio, touch and cartridge services. Static recompilation translates guest ARM code, but a working title still needs generated banks, runtime hardware services, title-specific configuration and a compatible presentation/input/audio backend.
+Nintendo DS has two CPUs, shared memory, hardware registers, DMA, timers, graphics engines, audio, touch and cartridge services. This title also has a large ARM9 overlay table. A working port still needs overlay discovery and code-bank generation, title-specific configuration, firmware/runtime bring-up, and an Android-compatible presentation/input/audio backend.
 
-The upstream project documents its pre-alpha status and says that game-specific generated banks and local BIOS/firmware/ROM inputs are not included in the framework. Its standard interactive runner is not an Android runner. Therefore, a successful host compiler build is only a toolchain milestone.
-
-## Build artifacts
-
-Open the repository's **Actions** tab and select a successful workflow run:
-
-- `Kirby-Native-Android-foundation`: current Android development shell (not playable Kirby).
-- `ndsrecomp-v0.6.12-linux-host-toolchain`: Linux host compiler executable, not an Android APK.
-
-## Local ROM handling
-
-Keep your legally obtained ROM and any firmware/BIOS dumps on your own machine. Do not commit them, upload them as public workflow artifacts, or put generated ROM-derived code into this repository. The included `tools/nds_inspect.py` only reads header metadata and section bounds; it does not generate a playable port.
+See [PORT_ROADMAP.md](PORT_ROADMAP.md) for the remaining work.
 
 ## Existing tools
 
-- `tools/nds_inspect.py`: read-only NDS header and ARM section-range inspector.
+- `tools/nds_inspect.py`: read-only NDS header and section-range inspector.
+- `tools/prepare_kirby_recomp.py`: local ARM9/ARM7 extraction and ndsrecomp bank-generation driver for the exact tested ROM revision.
 - `app/src/main/cpp/`: current Android JNI/CMake foundation.
-- `PORT_ROADMAP.md`: remaining technical work and milestones.
 
-Run the inspector tests with:
+Run the Python tests with:
 
 ```bash
 python3 -m unittest discover -s tools -p 'test_*.py'
