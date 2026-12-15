@@ -2,7 +2,7 @@ name: Build Kirby native Android port
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "android-runtime-link" ]
   workflow_dispatch:
 
 permissions:
