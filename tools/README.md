@@ -29,4 +29,16 @@ python tools/audit_kirby_overlays.py \
   --out "./kirby-local/overlay-audit"
 ```
 
-El informe separa los candidatos encontrados en ARM9 de los encontrados en otros overlays. Las referencias de palabras alineadas son candidatos, no símbolos confirmados. Un resultado de auditoría correcto tampoco demuestra que el juego funcione.
+Comprueba las entradas del histograma de instrucciones indefinidas frente a las direcciones de instrucción que realmente aparecen en los bancos C generados:
+
+```bash
+python tools/review_overlay_undefined.py \
+  --overlays "./kirby-local/overlays" \
+  --audit-dir "./kirby-local/overlay-audit" \
+  --generated "./kirby-local/overlay-generated" \
+  --out "./kirby-local/undefined-review.json"
+```
+
+El histograma del compilador enumera valores y cantidades, no direcciones. El revisor busca esos valores en los binarios y comprueba si coinciden con un PC de instrucción emitido en el mismo modo ARM/Thumb. La ausencia de coincidencias es evidencia contra tratarlos como instrucciones decodificadas, pero no demuestra por sí sola que todos los bytes restantes sean datos.
+
+Las referencias de palabras alineadas son candidatos, no símbolos confirmados. Un resultado de auditoría correcto tampoco demuestra que el juego funcione.
