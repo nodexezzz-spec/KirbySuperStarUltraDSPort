@@ -229,7 +229,14 @@ jobs:
         run: |
           set +e
           cmake --build build/nds-runner-android --target nds_runner --parallel 2 -- -k 0 > build/nds-runner-android-build.log 2>&1
+          build_status=$?
           set -e
+          if [ "$build_status" -ne 0 ]; then
+            echo "Android runtime compilation failed (exit $build_status). Compiler diagnostics:"
+            grep -n -C 4 -E 'error:|fatal error:|FAILED:|undefined reference|Killed|cannot find' build/nds-runner-android-build.log | tail -n 180 || true
+            echo "---- Last 120 log lines ----"
+            tail -n 120 build/nds-runner-android-build.log
+          fi
           python3 - <<'PY'
           import json, pathlib, re
           root = pathlib.Path("build/nds-runner-android")
