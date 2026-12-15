@@ -97,7 +97,7 @@ jobs:
           retention-days: 14
 
   ndsrecomp-headless-runtime:
-    name: Build upstream DS runtime (host, no SDL)
+    name: Compile upstream DS runtime sources (host, no SDL)
     runs-on: ubuntu-latest
     steps:
       - name: Install build dependencies
@@ -120,23 +120,54 @@ jobs:
           ref: c1ec6a01c238203f222f0dc5304571ab8a43d9b5
           path: third_party/recomp-ui
 
+      - name: Prepare empty generated-bank placeholders for compile-only check
+        run: |
+          mkdir -p third_party/ndsrecomp/generated
+          for bank in arm9_bios arm9_bios_dispatch arm7_bios arm7_bios_dispatch freebios_arm9 freebios_arm9_dispatch freebios_arm7 freebios_arm7_dispatch; do
+            printf '/* compile-only placeholder; no BIOS/game code */\\n' > "third_party/ndsrecomp/generated/${bank}.c"
+          done
+
       - name: Configure headless runtime
         run: |
           cmake -S third_party/ndsrecomp/runner -B build/nds-runner -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DNDS_RECOMP_UI_ROOT=${{ github.workspace }}/third_party/recomp-ui \
             -DNDS_SDL_BACKEND=NONE \
             -DNDS_ENABLE_COMPUTE_RENDERER=OFF \
             -DNDS_BOOTSTRAP_FIRMWARE=ON \
             -DNDS_ENABLE_PCAP_BACKEND=OFF
 
-      - name: Build upstream runtime executable
-        run: cmake --build build/nds-runner --target nds_runner --parallel 2
-
-      - name: Upload headless runtime build (host validation only)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ndsrecomp-v0.6.12-headless-host-runtime
-          path: build/nds-runner/nds_runner
-          if-no-files-found: error
-          retention-days: 14
+      - name: Compile all upstream runtime translation units
+        shell: bash
+        run: |
+          set +e
+          cmake --build build/nds-runner --target nds_runner --parallel 2 -- -k 0 > build/nds-runner-build.log 2>&1
+          build_status=$?
+          set -e
+          python3 - <<'PY'
+          import json, pathlib, re, sys
+          root = pathlib.Path("build/nds-runner")
+          commands = json.loads((root / "compile_commands.json").read_text())
+          entries = [e for e in commands if "CMakeFiles/nds_runner.dir/" in e["command"]]
+          if not entries:
+              raise SystemExit("No se encontraron unidades de compilación de nds_runner")
+          missing = []
+          for e in entries:
+              m = re.search(r"(?:-o |/Fo)(\\S+)", e["command"])
+              output = pathlib.Path(m.group(1).strip('"')) if m else None
+              if output and not output.is_absolute():
+                  output = root / output
+              if not output or not output.exists():
+                  missing.append(e["file"])
+          print(f"Unidades runtime: {len(entries)}; objetos compilados: {len(entries)-len(missing)}")
+          if missing:
+              print("Faltan objetos:")
+              print("\\n".join(missing[:30]))
+              raise SystemExit(1)
+          log = pathlib.Path("build/nds-runner-build.log").read_text(errors="replace")
+          if "error:" in log and not re.search(r"undefined reference|multiple definition", log):
+              print(log[-12000:])
+              raise SystemExit("Falló la compilación de fuentes, no solo el enlace final")
+          print("Todas las unidades del runtime compilaron. No se valida el enlace ni el arranque: los bancos BIOS son placeholders vacíos.")
+          PY
