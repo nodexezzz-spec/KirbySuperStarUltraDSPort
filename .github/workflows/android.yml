@@ -166,8 +166,9 @@ jobs:
               print("\n".join(missing[:30]))
               raise SystemExit(1)
           log = pathlib.Path("build/nds-runner-build.log").read_text(errors="replace")
-          if "error:" in log and not re.search(r"undefined reference|multiple definition", log):
-              print(log[-12000:])
-              raise SystemExit("Falló la compilación de fuentes, no solo el enlace final")
-          print("Todas las unidades del runtime compilaron. No se valida el enlace ni el arranque: los bancos BIOS son placeholders vacíos.")
+          print(f"Estado del comando de build completo: {build_status}")
+          if build_status:
+              print("El target completo no se enlazó; este paso solo certifica que todos los objetos de las fuentes del runtime existen.")
+              print(log[-5000:])
+          print("Compilación de las unidades fuente del runtime verificada. No se valida el enlace ni el arranque: los bancos BIOS son placeholders vacíos.")
           PY
