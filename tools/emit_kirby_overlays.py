@@ -32,7 +32,7 @@ def main():
         command = [
             str(args.recompiler), "--config", str(config),
             "--bin", str(args.overlays / overlay["file"]),
-            "--out", str(output), "--bank",
+            "--out", str(output), "--bank", "--shards", "8",
             f'kirby_ovl_{overlay["overlay_id"]:03}',
             "--validate-live-bytes",
         ]
