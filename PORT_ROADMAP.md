@@ -14,8 +14,9 @@
 - [x] Classify overlay 145 as a 32-byte all-zero data block, not executable code.
 - [x] Emit local C banks for 156 overlays; keep ROM-derived binaries and C banks outside Git.
 - [x] Add an automated helper test suite for overlay manifest formats and pointer scanning.
+- [x] Recheck the 72 audit logs with a second method: 5,014 aligned occurrences of the reported byte patterns were found, but zero were located at an emitted instruction PC in the matching ARM/Thumb mode.
+- [x] Investigate apparent same-overlay branch hits: nine Thumb-mode source labels were at addresses congruent to 2 mod 4 and their bytes decode as aligned ARM words, indicating mode confusion; the remaining hit originated in all-ones filler. These are not accepted as confirmed control-flow references.
 - [ ] Validate that pointer candidates are actual executable functions and separate code from data.
-- [ ] Resolve undefined instruction encodings in 72 of the 155 main-image-seeded overlay audits.
 - [ ] Resolve remaining indirect targets and validate overlay-to-overlay calls.
 - [ ] Compile and link the title banks with the exact dual-CPU runtime ABI.
 - [ ] Integrate overlay load/unload, memory mapping, cartridge and firmware/BIOS startup.
@@ -35,7 +36,9 @@ The main-image pass found 3,065 ARM9 functions and 1,416 ARM7 functions. It emit
 
 The 157 ARM9 overlays total 5,162,656 extracted bytes. Their static-initializer ranges are four bytes containing zero, so those fields cannot be treated as function entry points.
 
-The first pass scanned aligned 32-bit words in the main ARM9 image. It found candidates in 155 overlays and the compiler audit reported 51,668 candidate functions across 8,251,862 decoded instructions. 72 of those audits reported undefined ARM/Thumb encodings. These figures are discovery output, not proof of complete code coverage: a data word that happens to resemble an address can be a false-positive seed.
+The first pass scanned aligned 32-bit words in the main ARM9 image. It found candidates in 155 overlays and the compiler audit reported 51,668 candidate functions across 8,251,862 decoded instructions. 72 of those audits printed an “UNDEFINED encodings” histogram. That histogram lists raw values and counts, not source addresses.
+
+The second review scanned the corresponding raw bytes and compared each occurrence against the actual ARM/Thumb instruction PCs emitted into the C banks. It found 5,014 aligned occurrences of the histogram values and zero occurrences at an emitted instruction PC in the matching mode. A further branch-reference check initially found ten same-overlay hits; nine were false hits caused by interpreting halfwords inside aligned ARM instructions as Thumb instructions, and one came from all-ones filler. The reported values are therefore not currently evidence of executable unsupported instructions. They remain candidates for code/data and mode validation; the review does not prove runtime reachability or completeness.
 
 A second pass examined cross-overlay references for the two overlays with no main-image candidates:
 - Overlay 7 is 3,200 bytes. Other overlays contain 80 pointer-shaped references into its address range. Its audit reported 191 candidate functions and 20,623 decoded instructions, with zero undefined encodings reported.
@@ -49,7 +52,7 @@ The current CI job builds the Linux-host recompiler and runs unit tests; it does
 
 ## Next engineering stages
 
-1. **Validate the banks:** verify code/data boundaries and candidate entries, investigate undefined encodings and indirect branches, and confirm overlay cross-references.
+1. **Validate the banks:** verify code/data boundaries and candidate entries, resolve remaining indirect targets, and confirm overlay cross-references.
 2. **Runtime integration:** compile the banks with ndsrecomp's exact runtime ABI, configure the title SHA-1 and overlay dispatch, and bring up memory, cartridge and firmware.
 3. **Android backend:** port/build the runtime and dependencies for Android ARM64, including rendering, touch input and audio.
 4. **Device validation:** test startup and confirm the original Kirby title menu on real Android hardware.
