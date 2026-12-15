@@ -1,4 +1,4 @@
-name: Build Kirby DS Android player
+name: Build native Kirby Android foundation
 
 on:
   push:
@@ -12,45 +12,30 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout project
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up Java 21
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-
-      - name: Install Android NDK and CMake
+      - name: Install Android SDK and NDK
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.0.13004108" "cmake;3.22.1"
-
-      - name: Get melonDS Android source
-        run: |
-          git clone --depth 1 --recurse-submodules https://github.com/rafaelvcaetano/melonDS-android.git upstream
-          git -C upstream submodule update --init --recursive
-          sed -i 's/compileSdkVersion = 37/compileSdkVersion = 36/' upstream/buildSrc/src/main/kotlin/AppConfig.kt
-
-      - name: Build Android DS player
-        working-directory: upstream
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleGitHubProdDebug
-
-      - name: Prepare APK artifact
-        run: |
-          APK="$(find upstream/app/build/outputs/apk -type f -name '*.apk' | head -n 1)"
-          test -n "$APK"
-          mkdir -p dist
-          cp "$APK" dist/Kirby-Super-Star-Ultra-DS-Android.apk
-
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Run ROM inspector checks
+        run: python3 -m py_compile tools/nds_inspect.py
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Kirby-Super-Star-Ultra-Android-APK
-          path: dist/Kirby-Super-Star-Ultra-DS-Android.apk
+          name: Kirby-Native-Android-foundation
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
