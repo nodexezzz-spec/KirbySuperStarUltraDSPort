@@ -18,6 +18,8 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags '-std=c++20 -Wall -Wextra'
+                arguments "-DNDSRECOMP_ROOT=${project.rootDir}/../third_party/ndsrecomp",
+                          "-DNDS_RECOMP_UI_ROOT=${project.rootDir}/../third_party/recomp-ui"
             }
         }
     }
