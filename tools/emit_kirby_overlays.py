@@ -33,7 +33,7 @@ def main():
             str(args.recompiler), "--config", str(config),
             "--bin", str(args.overlays / overlay["file"]),
             "--out", str(output), "--bank", "--shards", "8",
-            f'kirby_ovl_{overlay["overlay_id"]:03}',
+            f'kirby_arm9_ovl_{overlay["overlay_id"]:03}',
             "--validate-live-bytes",
         ]
         process = subprocess.run(command, capture_output=True, text=True)
