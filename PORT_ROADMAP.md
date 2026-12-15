@@ -34,7 +34,7 @@ The main-image pass found 3,065 ARM9 functions and 1,416 ARM7 functions. It emit
 
 The 157 ARM9 overlays total 5,162,656 extracted bytes. Their static-initializer ranges are four bytes containing zero, so those fields cannot be treated as function entry points. Instead, a scan of aligned words in the main ARM9 image found candidate pointers into 155 overlays; overlays 7 and 145 had no main-image pointer seed. The 155 seeded overlays audited successfully and produced 51,668 candidate functions across 8,251,862 decoded instructions. 72 of those overlay audits still report undefined encodings, and the total indirect-call count remains high (30,138). Pointer-shaped data may also create false-positive seeds, so these numbers describe discovery/audit output, not proven complete code coverage.
 
-The emitter produced sharded C sources locally. The combined title-bank directory contains 1,193 body shards and 157 dispatch files (155 overlay banks plus the main ARM9 and ARM7 banks). The generated ROM-derived C files are hundreds of megabytes and are intentionally not committed to the public repository.
+The emitter produced a combined, CMake-compatible title-bank directory locally: 1,193 body shards, 157 dispatch files and 157 headers (155 overlay banks plus the main ARM9 and ARM7 banks). The C sources total about 501.2 MiB. The filenames identify ARM9/ARM7 as required by the upstream runner's CMake rules. These ROM-derived files are intentionally not committed to the public repository.
 
 ## Important distinction
 
