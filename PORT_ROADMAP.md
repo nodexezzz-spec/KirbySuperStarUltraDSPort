@@ -76,3 +76,10 @@ The current CI job builds the Linux-host recompiler and runs unit tests; it does
 ## Legal and distribution boundary
 
 Only use ROM, BIOS and firmware data that the user is legally entitled to use. Keep those inputs and all generated ROM-derived banks local. Do not publish ROMs, Nintendo assets, firmware dumps, or generated banks containing code derived from a commercial ROM. Respect the licenses of ndsrecomp and every submodule.
+
+
+## Local bank staging check (2026-12-15)
+
+The working environment contains the supplied ROM and the generated C/H sources. The pointer-audited overlay set is under `generated_overlays_ptr`: 156 overlays (overlay 145 is intentionally absent because it is an all-zero data block). The staging helper `tools/prepare_kirby_title_banks.sh` was run against that directory and verified 158 title-body files plus 158 dispatch files (ARM9, ARM7, and 156 overlays). The helper adds the two-digit suffix required by the upstream runner's title-bank CMake glob while retaining unique overlay names.
+
+This confirms the generated sources can be staged for the upstream title-bank target. It does **not** yet confirm that the host runner links, and it does not integrate the runner into the Android JNI library or prove the game boots. The local C/H banks remain outside Git.
