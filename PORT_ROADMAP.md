@@ -23,6 +23,22 @@
 - [ ] Build an Android ARM64 backend for graphics, touch and audio.
 - [ ] Verify that the original game reaches its own menu on a physical Android device.
 
+## Runtime source discovery (2026-12-15)
+
+The pinned upstream tag `ndsrecomp v0.6.12` contains a substantial DS runtime under `runner/src`; it is not merely a code generator. Its source set includes the dual-CPU scheduler and ARM runtime, bus and CP15, cartridge I/O and backup saves, firmware/direct-boot support, VRAM, 2D/3D GPU, SPU/audio, and vendored melonDS GPU/Wi-Fi device components. This is the intended runtime candidate for the native-recompilation path.
+
+The current project CI does **not** build this runner: it builds only the Linux-host recompiler and the small Android JNI shell. The upstream runner is currently declared as an executable and includes its desktop `main.cpp` and frontend. Its CMake defaults to SDL3, but exposes `NDS_SDL_BACKEND=NONE` as a headless compatibility configuration; this also requires disabling the compute renderer. The runner CMake additionally requires a separate `recomp-ui` checkout, which is not listed as a submodule in the pinned tag. Its sources therefore cannot simply be dropped into the present Android CMake file.
+
+### Updated integration path
+
+1. Add the exact `recomp-ui` dependency and configure a headless runner build with `NDS_SDL_BACKEND=NONE`, compute renderer off, and bootstrap firmware mode where appropriate. First prove that the upstream runtime sources compile for a host target.
+2. Refactor the runner target into a reusable runtime library plus a thin platform entry point, excluding desktop `main.cpp` and SDL-only presentation code from the Android target.
+3. Add an Android JNI lifecycle/API around the runtime scheduler, then implement Android-native presentation, touch input, audio output, and lifecycle/pause handling.
+4. Generate the title-specific ARM9/ARM7/overlay dispatch banks locally, register them against the exact ROM SHA-1, and compile/link them with the runtime ABI. Do not publish ROM-derived banks.
+5. Validate startup on a physical Android device and confirm the original Kirby menu.
+
+This discovery identifies a concrete runtime candidate; it does not mean the runner already builds for Android or that the title banks are linked. The Android port remains unplayable until those steps pass.
+
 ## Exact ROM analysis
 
 The supplied European ROM has game code `YKWP` and SHA-1 `ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34`.
