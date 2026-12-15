@@ -24,16 +24,16 @@ def main() -> None:
         raise SystemExit("Expected ndsrecomp v0.6.12 runner sources were not found")
 
     c = cmake.read_text()
-    c = replace_once(c, "add_executable(nds_runner\\n",
-                     "add_library(nds_runner STATIC\\n",
+    c = replace_once(c, "add_executable(nds_runner\n",
+                     "add_library(nds_runner STATIC\n",
                      "convert desktop executable into static runtime library")
-    c = replace_once(c, "    src/main.cpp\\n", "",
+    c = replace_once(c, "    src/main.cpp\n", "",
                      "exclude desktop command-line entry point")
     cmake.write_text(c)
 
     s = overlay.read_text()
-    s = replace_once(s, "#elif defined(__linux__)\\n    const int log = ::open(result.log_path.c_str(),",
-                     "#elif defined(__linux__) && !defined(__ANDROID__)\\n    const int log = ::open(result.log_path.c_str(),",
+    s = replace_once(s, "#elif defined(__linux__)\n    const int log = ::open(result.log_path.c_str(),",
+                     "#elif defined(__linux__) && !defined(__ANDROID__)\n    const int log = ::open(result.log_path.c_str(),",
                      "disable desktop subprocess launcher on Android")
     overlay.write_text(s)
 
@@ -44,7 +44,7 @@ def main() -> None:
                  "freebios_arm9_dispatch", "freebios_arm7",
                  "freebios_arm7_dispatch"):
         (generated / f"{bank}.c").write_text(
-            "/* compile-only placeholder; no BIOS or game code */\\n")
+            "/* compile-only placeholder; no BIOS or game code */\n")
     print("Prepared ndsrecomp v0.6.12 as nds_runner static library.")
     print("BIOS placeholders are compile-only; no ROM-derived banks are included.")
 
