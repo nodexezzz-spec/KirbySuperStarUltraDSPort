@@ -169,3 +169,87 @@ jobs:
           print("El target completo puede no enlazarse con los bancos vacíos; este paso solo certifica que todos los objetos de las fuentes del runtime existen.")
           print("Compilación de las unidades fuente del runtime verificada. No se valida el enlace ni el arranque: los bancos BIOS son placeholders vacíos.")
           PY
+
+  android-runtime-arm64-compile:
+    name: Compile upstream DS runtime sources for Android ARM64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build python3
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android NDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned ndsrecomp source and submodules
+        uses: actions/checkout@v4
+        with:
+          repository: RetroPortingToolKit/ndsrecomp
+          ref: v0.6.12
+          path: third_party/ndsrecomp
+          submodules: recursive
+
+      - name: Checkout pinned shared runtime UI
+        uses: actions/checkout@v4
+        with:
+          repository: RetroPortingToolKit/recomp-ui
+          ref: c1ec6a01c238203f222f0dc5304571ab8a43d9b5
+          path: third_party/recomp-ui
+
+      - name: Prepare empty generated-bank placeholders for compile-only check
+        run: |
+          mkdir -p third_party/ndsrecomp/generated
+          for bank in arm9_bios arm9_bios_dispatch arm7_bios arm7_bios_dispatch freebios_arm9 freebios_arm9_dispatch freebios_arm7 freebios_arm7_dispatch; do
+            printf '/* compile-only placeholder; no BIOS/game code */\\n' > "third_party/ndsrecomp/generated/${bank}.c"
+          done
+
+      - name: Configure Android ARM64 runtime sources
+        run: |
+          cmake -S third_party/ndsrecomp/runner -B build/nds-runner-android -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-23 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DNDS_RECOMP_UI_ROOT=${{ github.workspace }}/third_party/recomp-ui \
+            -DNDS_SDL_BACKEND=NONE \
+            -DNDS_ENABLE_COMPUTE_RENDERER=OFF \
+            -DNDS_BOOTSTRAP_FIRMWARE=ON \
+            -DNDS_ENABLE_PCAP_BACKEND=OFF
+
+      - name: Compile all Android ARM64 runtime translation units
+        shell: bash
+        run: |
+          set +e
+          cmake --build build/nds-runner-android --target nds_runner --parallel 2 -- -k 0 > build/nds-runner-android-build.log 2>&1
+          set -e
+          python3 - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path("build/nds-runner-android")
+          commands = json.loads((root / "compile_commands.json").read_text())
+          entries = [e for e in commands if "CMakeFiles/nds_runner.dir/" in e["command"]]
+          if not entries:
+              raise SystemExit("No se encontraron unidades Android ARM64 de nds_runner")
+          missing = []
+          for e in entries:
+              m = re.search(r"(?:-o |/Fo)(\\S+)", e["command"])
+              output = pathlib.Path(m.group(1).strip('"')) if m else None
+              if output and not output.is_absolute():
+                  output = root / output
+              if not output or not output.exists():
+                  missing.append(e["file"])
+          print(f"Unidades Android ARM64: {len(entries)}; objetos compilados: {len(entries)-len(missing)}")
+          if missing:
+              print("Faltan objetos:")
+              print("\\n".join(missing[:40]))
+              print(pathlib.Path("build/nds-runner-android-build.log").read_text(errors="replace")[-15000:])
+              raise SystemExit(1)
+          print("Todas las unidades del runtime compilaron para Android ARM64. No se valida el enlace ni el arranque; los bancos BIOS son placeholders vacíos.")
+          PY
