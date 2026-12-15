@@ -95,9 +95,10 @@ def audit_all(recompiler: Path, overlay_dir: Path, main_arm9: Path,
         high = address + size
         main_seeds = pointer_seeds(main, address, high)
         cross_refs: set[int] = set()
-        for other, other_id, *_rest, other_binary in binaries:
-            if other_id != oid:
-                cross_refs.update(pointer_seeds(other_binary, address, high))
+        if not main_seeds:
+            for other, other_id, _other_address, _other_size, _other_file, _other_hash, other_binary in binaries:
+                if other_id != oid:
+                    cross_refs.update(pointer_seeds(other_binary, address, high))
 
         if not any(binary):
             rows.append({
