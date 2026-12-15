@@ -2,6 +2,8 @@
 repository=https://github.com/RetroPortingToolKit/ndsrecomp
 tag=v0.6.12
 commit=b6873bbc83f65ce3159927405375f7e0b82d0d52
-purpose=Linux-host compiler build and upstream tests only
+purpose=Linux-host compiler build and upstream tests; runner runtime integration in progress
+runner_runtime=present in upstream tag; Android target not yet integrated
+runner_frontend=headless NDS_SDL_BACKEND=NONE option; Android presentation bridge missing
 android_runner=not-integrated
 kirby_title_banks=not-generated
