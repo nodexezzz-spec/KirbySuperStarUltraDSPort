@@ -14,7 +14,7 @@
 - [x] Run exploratory ndsrecomp audit and C-bank emission for all 157 overlays locally; 157/157 commands completed successfully.
 - [ ] Replace the provisional overlay-load-address seeds with verified real function entry points and validate code/data boundaries.
 - [ ] Resolve remaining indirect targets and the undefined instruction encodings in the main images and overlays.
-- [ ] Integrate title-specific banks and configuration with the DS runtime.
+- [ ] Integrate validated title-specific banks and configuration with the DS runtime.
 - [ ] Build and validate the firmware/BIOS path needed to launch the cartridge.
 - [ ] Port/adapt the runtime presentation, touch input and audio path to Android ARM64.
 - [ ] Verify on a physical Android device that the original Kirby title reaches its own menu.
@@ -34,7 +34,7 @@ The 157 ARM9 overlays total 5,162,656 extracted bytes. An exploratory pass seede
 
 ## Important distinction
 
-The current ndsrecomp CI job is a **Linux host-toolchain build**. It does not cross-compile the Nintendo DS runtime for Android, consume a ROM in CI, or create a playable title APK. The current Android APK remains only a shell. Generated C banks depend on ndsrecomp's runtime ABI and are not standalone. Neither artifact should be described as a playable Kirby port.
+The current ndsrecomp CI job is a **Linux host-toolchain build**. The 155 overlay C banks were emitted locally, but have not yet been compiled or linked with the DS runtime. The runner's current CMake frontend is SDL2/SDL3 host presentation, not an Android-native backend. It does not cross-compile the title runtime for Android, consume a ROM in CI, or create a playable title APK. The current Android APK remains only a shell. Generated C banks depend on ndsrecomp's runtime ABI and are not standalone. Neither artifact should be described as a playable Kirby port.
 
 ## Next engineering stages
 
