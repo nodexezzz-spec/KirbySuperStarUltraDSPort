@@ -9,14 +9,15 @@ This repository is being developed as a **native recompilation project**, not as
 
 The GitHub Actions workflow builds the ndsrecomp compiler on Linux and runs its upstream tests. It also builds the existing Android foundation APK.
 
-The supplied European ROM was inspected locally (game code `YKWP`, ROM SHA-1 `ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34`). With the v0.6.12 host compiler, the main ARM9 and ARM7 images passed identity checks and emitted local C banks:
+The supplied European ROM was inspected locally (game code `YKWP`, ROM SHA-1 `ee9243bb2fbf8d1b002a0a6686aca3eba28b9a34`). The main ARM9 and ARM7 images have been audited and emitted as local C banks. All 157 ARM9 overlays have also been extracted and SHA-1 checked.
 
-- ARM9: 298,904 bytes, load `0x02000000`, entry `0x02000800`; 3,065 functions discovered.
-- ARM7: 160,048 bytes, load `0x02380000`, entry `0x02380000`; 1,416 functions discovered.
-- The ARM9 overlay table contains 157 entries. These overlay banks have not been fully mapped or integrated.
-- The ARM9 analysis still reports unresolved indirect targets and six undefined instruction encodings (one distinct encoding). The ARM7 analysis also reports unresolved indirect targets.
+Overlay progress:
+- 155 overlays had aligned-word pointer candidates in the main ARM9 image and passed the compiler's audit command.
+- Overlay 7 had no direct main-image pointer, but 80 candidate references were found in other overlays; its audit found 191 candidate functions and 20,623 instructions with no undefined encodings reported.
+- Overlay 145 is a 32-byte all-zero block. It is catalogued as data, not treated as executable code.
+- C banks were emitted locally for 156 overlays. These are candidate banks, not verified complete functions: 72 of the 155 main-image-seeded audits reported undefined instruction encodings, and raw pointer-shaped data can produce false-positive entry candidates.
 
-**This does not yet mean Kirby runs on Android.** The generated main-code banks are local only and are not committed. The current Android APK remains a development shell: it does not contain Kirby, the generated banks, a DS runtime, or the original game menu.
+**This does not yet mean Kirby runs on Android.** The generated main-code and overlay banks are local only and are not committed. The current Android APK remains a development shell: it does not contain Kirby, the generated banks, a DS runtime, or the original game menu.
 
 ## Reproduce the local main-bank analysis
 
@@ -29,6 +30,23 @@ python3 tools/prepare_kirby_recomp.py "/path/to/Kirby Super Star Ultra (Europe).
 ```
 
 This verifies the exact ROM SHA-1, extracts the main ARM9/ARM7 images locally, writes per-image TOML identity configs, and emits validated C banks. For a faster audit without code emission, add `--audit-only`. `--skip-reloc-scan` is only for quick experiments; it skips detection of copied code and is not the full analysis.
+
+## Reproduce overlay extraction and audit
+
+After extracting the 157 overlays with `tools/extract_nds_overlays.py`, use the ARM9 binary produced by the main-bank preparation step:
+
+```bash
+python3 tools/extract_nds_overlays.py "/path/to/Kirby Super Star Ultra (Europe).nds" \
+  --out "./kirby-local-build/overlays"
+
+python3 tools/audit_kirby_overlays.py \
+  --recompiler "/path/to/nds_recompile" \
+  --overlays "./kirby-local-build/overlays" \
+  --main-arm9 "./kirby-local-build/kirby_arm9.bin" \
+  --out "./kirby-local-build/overlay-audit"
+```
+
+The audit script records pointer-shaped candidates from the main ARM9 image, and only searches other overlays when the main image has no candidate for a target overlay. Candidate references are not proof of function boundaries. The script keeps all ROM-derived configs, logs and reports in the chosen local output directory.
 
 Do not commit the ROM, extracted binaries, generated C banks, firmware, or BIOS dumps. The `.gitignore` protects common local inputs and outputs.
 
@@ -44,7 +62,7 @@ The upstream project is experimental/pre-alpha and has no turnkey clean-clone ga
 
 ## What remains before a playable Android port
 
-Nintendo DS has two CPUs, shared memory, hardware registers, DMA, timers, graphics engines, audio, touch and cartridge services. This title also has a large ARM9 overlay table. A working port still needs overlay discovery and code-bank generation, title-specific configuration, firmware/runtime bring-up, and an Android-compatible presentation/input/audio backend.
+Nintendo DS has two CPUs, shared memory, hardware registers, DMA, timers, graphics engines, audio, touch and cartridge services. This title also has a large ARM9 overlay table. A working port still needs validated code/data boundaries, remaining instruction and indirect-target analysis, title-specific runtime configuration, firmware/runtime bring-up, and an Android-compatible presentation/input/audio backend.
 
 See [PORT_ROADMAP.md](PORT_ROADMAP.md) for the remaining work.
 
@@ -52,6 +70,8 @@ See [PORT_ROADMAP.md](PORT_ROADMAP.md) for the remaining work.
 
 - `tools/nds_inspect.py`: read-only NDS header and section-range inspector.
 - `tools/prepare_kirby_recomp.py`: local ARM9/ARM7 extraction and ndsrecomp bank-generation driver for the exact tested ROM revision.
+- `tools/extract_nds_overlays.py`: local extraction and hash validation for ARM9 overlays.
+- `tools/audit_kirby_overlays.py`: local pointer-candidate scan and ndsrecomp overlay audit.
 - `app/src/main/cpp/`: current Android JNI/CMake foundation.
 
 Run the Python tests with:
