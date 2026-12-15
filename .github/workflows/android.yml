@@ -216,7 +216,7 @@ jobs:
           from pathlib import Path
           p = Path("third_party/ndsrecomp/runner/src/live_overlay.cpp")
           s = p.read_text()
-          old = "#elif defined(__linux__)\\n    const int log = ::open(result.log_path.c_str(),"
+          old = "#elif defined(__linux__)\n    const int log = ::open(result.log_path.c_str(),"
           new = "#elif defined(__linux__) && !defined(__ANDROID__)\\n    const int log = ::open(result.log_path.c_str(),"
           if old not in s:
               raise SystemExit("Could not locate Linux live-overlay process launcher")
